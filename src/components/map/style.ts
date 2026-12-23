@@ -99,7 +99,7 @@ export function mapStyle(): StyleSpecification {
   const raster = (k: keyof typeof IMAGERY) => ({ type: 'raster' as const, tiles: [IMAGERY[k].url], tileSize: 256, maxzoom: IMAGERY[k].maxzoom, attribution: IMAGERY[k].credit })
   return {
     version: 8,
-    glyphs: `${new URL('.', document.baseURI).href}fonts/{fontstack}/{range}.pbf`,
+    glyphs: `${new URL(import.meta.env.BASE_URL, document.baseURI).href}fonts/{fontstack}/{range}.pbf`,
     sources: {
       esri: raster('esri'), usgs: raster('usgs'),
       streets: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenMapTiles © OpenStreetMap contributors' },
