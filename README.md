@@ -2,18 +2,28 @@
 
 Draws FDOT temporary traffic control layouts to scale on satellite imagery, checks them against driveways, side streets, median openings and crosswalks, and exports a PDF plan, KML and an equipment takeoff CSV. It runs entirely in the browser.
 
+Live: https://covercam.github.io/mot-overlay/
+
 This is a standalone repository. Run every command from the repository root.
 
 ## Run
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5175
 npm test
 npm run build
 ```
 
 It opens on a sample: W Hillsborough Ave westbound approaching N Rome Ave, Tampa (45 mph, six-lane divided, outside lane closed, Index 102-613). The sample's road data ships with the app. Edits save in the browser; **Load Tampa sample** resets them.
+
+## Deploy
+
+Pushes to `main` build, test and publish to GitHub Pages through `.github/workflows/deploy-pages.yml`. The repository needs **Settings > Pages > Source** set to **GitHub Actions**. The build uses the `/mot-overlay/` base path when `GITHUB_ACTIONS` is set and `/` everywhere else.
+
+## Brand
+
+Kimmins colors and the logo path are in `src/lib/brand.ts` and the variables at the top of `src/styles.css`. The logo and favicon in `public/` come from kimmins.com. Sign faces use Barlow Condensed, and map and safety colors live in `src/lib/palette.ts`; neither follows the brand.
 
 ## Rules
 
