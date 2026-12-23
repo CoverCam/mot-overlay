@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useMemo } from 'react'
+import { BRAND } from './lib/brand'
 import type { Plan, Project } from './lib/export/plan'
 import { findConflicts, type Conflict } from './lib/conflicts'
 import { computeDetours, detourBox, type Detours } from './lib/detour'
@@ -69,7 +70,7 @@ export interface State {
 
 const STORAGE = 'mot-overlay:project'
 const today = () => new Date().toLocaleDateString('en-CA')
-const emptyProject = (): Project => ({ name: '', location: '', date: today(), certificate: '', contractor: '', preparedBy: '' })
+const emptyProject = (): Project => ({ name: '', location: '', date: today(), certificate: '', contractor: BRAND.company, preparedBy: '' })
 const ALL_LAYERS: Record<LayerKey, boolean> = { signs: true, equipment: true, tapers: true, buffer: true, work: true, downstream: true, devices: true, dims: true, lanes: true, conflicts: true }
 
 export const useStore = create<State>(() => ({
@@ -94,7 +95,7 @@ const SAMPLE = {
   length: 290,
   project: (): Project => ({
     name: 'Hillsborough Ave WB at Rome Ave', location: 'W Hillsborough Ave (US 92) approaching N Rome Ave, Tampa, FL', date: today(),
-    certificate: '', contractor: '', preparedBy: '',
+    certificate: '', contractor: BRAND.company, preparedBy: '',
   }),
 }
 

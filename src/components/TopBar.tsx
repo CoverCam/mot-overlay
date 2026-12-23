@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BRAND } from '../lib/brand'
 import { takeoffCsv } from '../lib/export/csv'
 import { planKml } from '../lib/export/kml'
 import { fileStem, saveBlob } from '../lib/export/plan'
@@ -110,7 +111,7 @@ function Exports() {
 export function TopBar() {
   return (
     <header>
-      <h1><img src="./favicon.svg" alt="" />MOT Overlay</h1>
+      <h1><img src={BRAND.logo} alt={BRAND.company} width={800} height={240} /><span>MOT Overlay</span></h1>
       <Search />
       <button type="button" className="ghost" onClick={() => void loadSample()}>Load Tampa sample</button>
       <Exports />

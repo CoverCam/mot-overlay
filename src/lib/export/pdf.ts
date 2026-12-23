@@ -1,5 +1,6 @@
 import type { jsPDF } from 'jspdf'
 import type { Feature, LineString, Point, Polygon } from 'geojson'
+import { BRAND } from '../brand'
 import { DIM_ROW } from '../overlay'
 import { ZONE_NAME } from '../fdot/engine'
 import type { ZoneKind } from '../fdot/types'
@@ -382,7 +383,7 @@ function keyNumbers(s: Sheet, r: Rect) {
   const { layout } = s.plan
   s.text('LAYOUT VALUES', r.x + 8, r.y + 14, 9, { bold: true })
   s.doc.link(r.x + 8, r.y + 18, r.w - 16, 12, { url: layout.index.url })
-  s.text(`FDOT Standard Plans FY 2026-27, Index ${layout.index.index}, ${layout.index.sheet}`, r.x + 8, r.y + 27, 8, { bold: true, color: '#0b4f9e' })
+  s.text(`FDOT Standard Plans FY 2026-27, Index ${layout.index.index}, ${layout.index.sheet}`, r.x + 8, r.y + 27, 8, { bold: true, color: BRAND.redDark })
   const rows = layout.calcs.filter((c) => !['speed', 'signs', 'devices', '2L', 'DA'].includes(c.id)).slice(0, 9)
   rows.forEach((c, i) => {
     const y = r.y + 42 + i * 15
@@ -426,7 +427,7 @@ class Tables {
     const { doc } = this.s
     const size = 8
     const head = () => {
-      doc.setFillColor('#15191d').rect(BODY.x, this.y, BODY.w, 15, 'F')
+      doc.setFillColor(BRAND.ink).rect(BODY.x, this.y, BODY.w, 15, 'F')
       let x = BODY.x
       for (const c of cols) {
         this.s.text(c.head, x + 6, this.y + 10.5, size, { bold: true, color: '#ffffff' })
@@ -446,60 +447,77 @@ class Tables {
       })
       const h = Math.max(...wrapped.map((l) => l.length)) * 10 + 5
       if (this.room(h)) head()
-      if (n % 2) doc.setFillColor('#f1f3f4').rect(BODY.x, this.y, BODY.w, h, 'F')
+      if (n % 2) doc.setFillColor(BRAND.paper).rect(BODY.x, this.y, BODY.w, h, 'F')
       if (row.mark) doc.setFillColor(row.mark).rect(BODY.x, this.y, 3, h, 'F')
       let x = BODY.x
       wrapped.forEach((lines, i) => {
         const url = row.links?.[i]
-        lines.forEach((l, k) => this.s.text(l, x + 6, this.y + 10.5 + k * 10, size, { bold: cols[i].bold, color: url ? '#0b4f9e' : undefined }))
+        lines.forEach((l, k) => this.s.text(l, x + 6, this.y + 10.5 + k * 10, size, { bold: cols[i].bold, color: url ? BRAND.redDark : undefined }))
         if (url) doc.link(x + 4, this.y, cols[i].w * BODY.w - 8, h, { url })
         x += cols[i].w * BODY.w
       })
       this.y += h
-      doc.setDrawColor('#c9ced2').setLineWidth(0.4).line(BODY.x, this.y, BODY.x + BODY.w, this.y)
+      doc.setDrawColor(BRAND.line).setLineWidth(0.4).line(BODY.x, this.y, BODY.x + BODY.w, this.y)
     })
   }
 }
 
-function titleBlock(s: Sheet, page: number, total: number) {
+async function loadLogo(): Promise<HTMLImageElement | null> {
+  const img = new Image()
+  img.src = BRAND.logo
+  return img.decode().then(() => img, () => null)
+}
+
+function titleBlock(s: Sheet, page: number, total: number, logo: HTMLImageElement | null) {
   const { doc, plan } = s
   const { project: p, layout } = plan
   const y = PAGE.h - M - TITLE_H + 10
   const h = TITLE_H - 10
   const x0 = M
-  doc.setDrawColor('#111111').setLineWidth(1.2).rect(x0, y, BODY.w, h, 'S')
+  const logoW = 0.13 * BODY.w
   const cells: { w: number; rows: [string, string][] }[] = [
-    { w: 0.29, rows: [['PROJECT', p.name || '-'], ['LOCATION', p.location || '-']] },
-    { w: 0.17, rows: [['CONTRACTOR', p.contractor || '-'], ['PREPARED BY', p.preparedBy || '-']] },
-    { w: 0.13, rows: [['MOT CERTIFICATE #', p.certificate || '-'], ['DATE', p.date || '-']] },
-    { w: 0.25, rows: [['FDOT STANDARD PLANS FY 2026-27', `Index ${layout.index.index}, ${layout.index.sheet}`], ['SHEET TITLE', s.titles[page].title]] },
-    { w: 0.16, rows: [['SHEET', `${page + 1} of ${total}`], ['SCALE', s.titles[page].scale || 'None']] },
+    { w: 0.27, rows: [['PROJECT', p.name || '-'], ['LOCATION', p.location || '-']] },
+    { w: 0.16, rows: [['CONTRACTOR', p.contractor || '-'], ['PREPARED BY', p.preparedBy || '-']] },
+    { w: 0.1, rows: [['MOT CERTIFICATE #', p.certificate || '-'], ['DATE', p.date || '-']] },
+    { w: 0.22, rows: [['FDOT STANDARD PLANS FY 2026-27', `Index ${layout.index.index}, ${layout.index.sheet}`], ['SHEET TITLE', s.titles[page].title]] },
+    { w: 0.12, rows: [['SHEET', `${page + 1} of ${total}`], ['SCALE', s.titles[page].scale || 'None']] },
   ]
-  const fit = (t: string, w: number, size: number) => {
+  /** Shrinks long values a little before cutting them short. */
+  const fit = (t: string, w: number): [string, number] => {
     let v = latin(t)
-    while (v.length > 4 && s.width(v, size, true) > w) v = `${v.slice(0, -4)}...`
-    return v
+    const size = Math.max(8, Math.min(10, (10 * w) / s.width(v, 10, true)))
+    while (v.length > 4 && s.width(v, size, true) > w + 0.1) v = `${v.slice(0, -4)}...`
+    return [v, size]
   }
-  let x = x0
-  cells.forEach((c, i) => {
+  const lw = logoW - 20
+  const lh = lw / BRAND.logoAspect
+  if (logo) doc.addImage(logo, 'PNG', x0 + 10, y + 5, lw, lh, 'kimmins-logo', 'FAST')
+  else s.text(BRAND.company, x0 + logoW / 2, y + 27, 9.5, { bold: true, align: 'center' })
+  s.text('MOT OVERLAY', x0 + logoW / 2, y + h - 18.5, 6.5, { bold: true, color: BRAND.red, align: 'center' })
+  doc.setDrawColor('#111111')
+  let x = x0 + logoW
+  cells.forEach((c) => {
     const w = c.w * BODY.w
-    if (i) doc.setLineWidth(0.6).line(x, y, x, y + h - 14)
+    doc.setLineWidth(0.6).line(x, y, x, y + h - 14)
     c.rows.forEach(([k, val], n) => {
       const yy = y + 10 + n * 28
       if (n) doc.setLineWidth(0.4).line(x, yy - 9, x + w, yy - 9)
       s.text(k, x + 6, yy, 5.8, { color: '#444444' })
-      s.text(fit(val, w - 12, 10), x + 6, yy + 12.5, 10, { bold: true })
+      const [v, size] = fit(val, w - 15)
+      s.text(v, x + 6, yy + 12.5, size, { bold: true })
     })
     x += w
   })
   doc.setLineWidth(0.6).line(x0, y + h - 14, x0 + BODY.w, y + h - 14)
   s.text(`Planning aid, not a signed plan. Verify driveways, lanes, sight distance and all dimensions in the field before set-up.  Imagery: ${plan.imagery.credit}.  Roads: OpenStreetMap contributors, FDOT RCI.`, x0 + 6, y + h - 4.5, 6.2, { color: '#333333' })
+  doc.setLineWidth(1.2).rect(x0, y, BODY.w, h, 'S')
+  doc.setFillColor(BRAND.red).rect(x0 - 0.6, y - 3, BODY.w + 1.2, 3, 'F')
 }
 
 export async function planPdf(plan: Plan): Promise<{ blob: Blob; pages: number; imageryMissing: number }> {
-  const [{ jsPDF, GState }] = await Promise.all([import('jspdf'), signFontReady()])
+  const [{ jsPDF, GState }, logo] = await Promise.all([import('jspdf'), loadLogo(), signFontReady()])
   const doc = new jsPDF({ unit: 'pt', format: [PAGE.w, PAGE.h], orientation: 'landscape', compress: true })
-  doc.setProperties({ title: latin(plan.project.name || 'MOT plan'), subject: `FDOT Index ${plan.layout.index.index}`, creator: 'MOT Overlay' })
+  doc.setProperties({ title: latin(plan.project.name || 'MOT plan'), subject: `FDOT Index ${plan.layout.index.index}`, author: latin(plan.project.preparedBy || BRAND.company), creator: 'Kimmins MOT Overlay' })
   const s = new Sheet(doc, plan, GState as typeof import('jspdf').GState)
   const { layout, site, projector, detours } = plan
   const { alignment } = site
@@ -597,7 +615,7 @@ export async function planPdf(plan: Plan): Promise<{ blob: Blob; pages: number; 
   const total = s.titles.length
   for (let i = 0; i < total; i++) {
     doc.setPage(i + 1)
-    titleBlock(s, i, total)
+    titleBlock(s, i, total, logo)
   }
   return { blob: doc.output('blob'), pages: total, imageryMissing: s.imageryMissing }
 }
